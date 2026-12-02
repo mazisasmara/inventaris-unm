@@ -312,8 +312,7 @@ new class extends Component
                 <thead class="bg-zinc-50 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                     <tr>
                         <th class="px-4 py-3">Peminjam</th>
-                        <th class="px-4 py-3">Tanggal Peminjaman</th>
-                        <th class="px-4 py-3">Rencana Pengembalian</th>
+                        <th class="px-4 py-3">Tanggal Pengajuan</th>
                         <th class="px-4 py-3">Jumlah Unit</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
@@ -332,11 +331,7 @@ new class extends Component
                             </td>
 
                             <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">
-                                {{ $loan->tanggal_peminjaman?->format('d/m/Y H:i') }}
-                            </td>
-
-                            <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">
-                                {{ $loan->tanggal_pengembalian_rencana?->format('d/m/Y H:i') }}
+                                {{ $loan->created_at?->format('d/m/Y H:i') }}
                             </td>
 
                             <td class="px-4 py-3">
@@ -403,13 +398,8 @@ new class extends Component
                     </p>
 
                     <p>
-                        <strong>Tanggal peminjaman:</strong>
-                        {{ $this->detailRequest->tanggal_peminjaman?->format('d/m/Y H:i') }}
-                    </p>
-
-                    <p>
-                        <strong>Rencana pengembalian:</strong>
-                        {{ $this->detailRequest->tanggal_pengembalian_rencana?->format('d/m/Y H:i') }}
+                        <strong>Tanggal pengajuan:</strong>
+                        {{ $this->detailRequest->created_at?->format('d/m/Y H:i') }}
                     </p>
                 </div>
 

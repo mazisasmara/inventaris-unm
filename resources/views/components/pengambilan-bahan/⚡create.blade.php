@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Bahan;
+use App\Models\LoanAgreement;
 use App\Models\PengambilanBahan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,8 @@ new class extends Component
     public array $items = [
         ['bahan_id' => '', 'jumlah' => 1],
     ];
+
+    public bool $menyetujui_ketentuan = false;
 
     #[Computed]
     public function bahans()
@@ -63,6 +66,7 @@ new class extends Component
                 'integer',
                 'min:1',
             ],
+            'menyetujui_ketentuan' => ['accepted'],
         ], [
             'tujuan.required' => 'Tujuan pengambilan wajib diisi.',
             'tujuan.min' => 'Tujuan minimal 5 karakter.',
@@ -72,6 +76,7 @@ new class extends Component
             'items.*.jumlah.required' => 'Jumlah wajib diisi.',
             'items.*.jumlah.integer' => 'Jumlah harus berupa angka bulat.',
             'items.*.jumlah.min' => 'Jumlah minimal 1.',
+            'menyetujui_ketentuan.accepted' => 'Anda wajib menyetujui ketentuan peminjaman.',
         ]);
 
         // Periksa stok terbaru sebelum menyimpan pengajuan.
@@ -95,6 +100,12 @@ new class extends Component
                 'status' => 'menunggu',
             ]);
 
+            LoanAgreement::create([
+                'user_id' => auth()->id(),
+                'loan_type' => 'bahan',
+                'loan_id' => $pengambilan->id,
+            ]);
+
             foreach ($validated['items'] as $item) {
                 $pengambilan->detail()->create([
                     'bahan_id' => $item['bahan_id'],
@@ -106,6 +117,7 @@ new class extends Component
         $this->reset([
             'tujuan',
             'items',
+            'menyetujui_ketentuan',
         ]);
 
         $this->items = [
@@ -158,30 +170,6 @@ new class extends Component
         </div>
     @else
         <form wire:submit="ajukan" class="space-y-6">
-            <div class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
-                <h2 class="font-semibold text-zinc-900 dark:text-white">
-                    Informasi Pengajuan
-                </h2>
-
-                <div class="mt-4">
-                    <label for="tujuan" class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                        Tujuan Pengambilan
-                    </label>
-
-                    <textarea
-                        id="tujuan"
-                        wire:model="tujuan"
-                        rows="3"
-                        placeholder="Contoh: Praktikum jaringan komputer"
-                        class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
-                    ></textarea>
-
-                    @error('tujuan')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
             <div class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -265,6 +253,47 @@ new class extends Component
                         </div>
                     @endforeach
                 </div>
+            </div>
+
+            <div class="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+                <h2 class="font-semibold text-zinc-900 dark:text-white">
+                    Informasi Pengajuan
+                </h2>
+
+                <div class="mt-4">
+                    <label for="tujuan" class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                        Tujuan Pengambilan
+                    </label>
+
+                    <textarea
+                        id="tujuan"
+                        wire:model="tujuan"
+                        rows="3"
+                        placeholder="Contoh: Praktikum jaringan komputer"
+                        class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                    ></textarea>
+
+                    @error('tujuan')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div>
+                <label class="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                    <input
+                        type="checkbox"
+                        wire:model="menyetujui_ketentuan"
+                        class="mt-0.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600"
+                    >
+                    <span>
+                        Saya menyetujui ketentuan peminjaman dan bertanggung jawab menjaga, menggunakan, serta mengembalikan barang/fasilitas dengan baik. Saya akan mengikuti kebijakan kampus apabila terjadi kehilangan atau kerusakan.
+                    </span>
+                </label>
+
+                @error('menyetujui_ketentuan')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="flex justify-end">

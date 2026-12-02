@@ -264,7 +264,6 @@ new class extends Component
                 'user',
                 'pemroses',
                 'laboratorium',
-                'dokumentasi.pengunggah',
             ])->find($this->detailId),
 
             default => null,
@@ -549,6 +548,7 @@ new class extends Component
             x-data
             @keydown.escape.window="$wire.tutupDetail()"
         >
+        
             <div class="my-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-xl dark:bg-gray-900">
                 <div class="sticky top-0 flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4 dark:border-gray-700 dark:bg-gray-900">
                     <div>
@@ -793,44 +793,8 @@ new class extends Component
                                         {{ $detail->laboratorium?->lokasi ?? '-' }}
                                     </p>
                                 </div>
-                                <div>
-                                    <p class="text-xs text-gray-500">Waktu Mulai</p>
-                                    <p class="mt-1 font-medium text-gray-900 dark:text-white">
-                                        {{ $detail->waktu_mulai?->format('d M Y, H:i') ?? '-' }}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-gray-500">Waktu Selesai</p>
-                                    <p class="mt-1 font-medium text-gray-900 dark:text-white">
-                                        {{ $detail->waktu_selesai?->format('d M Y, H:i') ?? '-' }}
-                                    </p>
-                                </div>
                             </div>
                         </div>
-
-                        @if ($detail->dokumentasi->isNotEmpty())
-                            <div>
-                                <h3 class="mb-3 font-semibold text-gray-900 dark:text-white">
-                                    Dokumentasi
-                                </h3>
-
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    @foreach ($detail->dokumentasi as $dokumen)
-                                        <a
-                                            href="{{ \Illuminate\Support\Facades\Storage::url($dokumen->file_path) }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="block rounded-lg border border-gray-200 p-3 text-sm text-blue-600 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
-                                        >
-                                            {{ ucfirst($dokumen->jenis) }}
-                                            <span class="mt-1 block text-xs text-gray-500">
-                                                Diunggah oleh {{ $dokumen->pengunggah?->name ?? '-' }}
-                                            </span>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
                     @endif
                 </div>
 

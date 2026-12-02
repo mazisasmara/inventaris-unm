@@ -435,7 +435,6 @@ new class extends Component
                     <tr>
                         <th class="px-4 py-3">Peminjam</th>
                         <th class="px-4 py-3">Tanggal Pengajuan</th>
-                        <th class="px-4 py-3">Rencana Peminjaman</th>
                         <th class="px-4 py-3">Jumlah Jenis Alat</th>
                         <th class="px-4 py-3">Status</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
@@ -453,13 +452,7 @@ new class extends Component
                                 </div>
                             </td>
                             <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">
-                                {{ $request->tanggal_pengajuan?->format('d/m/Y H:i') }}
-                            </td>
-                            <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">
-                                {{ $request->tanggal_peminjaman?->format('d/m/Y H:i') }}
-                                <div class="text-xs text-zinc-500">
-                                    s.d. {{ $request->tanggal_pengembalian_rencana?->format('d/m/Y H:i') }}
-                                </div>
+                                {{ $request->created_at?->format('d/m/Y H:i') }}
                             </td>
                             <td class="px-4 py-3">
                                 {{ $request->detail->count() }} jenis
@@ -634,9 +627,7 @@ new class extends Component
                     <p><strong>Peminjam:</strong> {{ $this->detailRequest->user->name }}</p>
                     <p><strong>Identitas:</strong> {{ $this->detailRequest->user->identity_number ?? '-' }}</p>
                     <p><strong>Tujuan:</strong> {{ $this->detailRequest->tujuan }}</p>
-                    <p><strong>Tanggal pengajuan:</strong> {{ $this->detailRequest->tanggal_pengajuan?->format('d/m/Y H:i') }}</p>
-                    <p><strong>Rencana peminjaman:</strong> {{ $this->detailRequest->tanggal_peminjaman?->format('d/m/Y H:i') }}</p>
-                    <p><strong>Rencana pengembalian:</strong> {{ $this->detailRequest->tanggal_pengembalian_rencana?->format('d/m/Y H:i') }}</p>
+                    <p><strong>Tanggal pengajuan:</strong> {{ $this->detailRequest->created_at?->format('d/m/Y H:i') }}</p>
                     <p><strong>Status:</strong> {{ ucfirst($this->detailRequest->status) }}</p>
                     <p><strong>Catatan admin:</strong> {{ $this->detailRequest->catatan_admin ?: '-' }}</p>
                 </div>

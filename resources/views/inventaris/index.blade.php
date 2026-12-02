@@ -13,7 +13,7 @@
                         </p>
 
                         <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-4xl">
-                            Inventaris Laboratorium
+                            Inventaris
                         </h1>
 
                         <p class="mt-3 max-w-2xl leading-7 text-zinc-600 dark:text-zinc-400">
@@ -108,7 +108,7 @@
                     <div class="mb-5 flex items-center justify-between">
                         <div>
                             <h2 class="text-xl font-bold text-zinc-900 dark:text-white">
-                                Alat Laboratorium
+                                Alat
                             </h2>
 
                             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
@@ -182,7 +182,7 @@
                     <div class="mb-5 flex items-center justify-between">
                         <div>
                             <h2 class="text-xl font-bold text-zinc-900 dark:text-white">
-                                Bahan Laboratorium
+                                Bahan
                             </h2>
 
                             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">

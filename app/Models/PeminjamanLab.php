@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PeminjamanLab extends Model
 {
@@ -17,8 +16,6 @@ class PeminjamanLab extends Model
         'tujuan',
         'status',
         'tanggal_pengajuan',
-        'waktu_mulai',
-        'waktu_selesai',
         'diproses_at',
         'catatan_admin',
     ];
@@ -27,8 +24,6 @@ class PeminjamanLab extends Model
     {
         return [
             'tanggal_pengajuan' => 'datetime',
-            'waktu_mulai' => 'datetime',
-            'waktu_selesai' => 'datetime',
             'diproses_at' => 'datetime',
         ];
     }
@@ -46,13 +41,5 @@ class PeminjamanLab extends Model
     public function pemroses(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diproses_oleh');
-    }
-
-    public function dokumentasi(): HasMany
-    {
-        return $this->hasMany(
-            DokumentasiPeminjamanLab::class,
-            'peminjaman_lab_id'
-        );
     }
 }

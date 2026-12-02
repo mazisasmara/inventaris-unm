@@ -1,55 +1,25 @@
 <?php
 
 use App\Models\Laboratorium;
+use App\Models\LoanAgreement;
 use App\Models\PeminjamanLab;
-use App\Models\JadwalLaboratorium;
-use App\Models\DokumentasiPeminjamanLab;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 
 new class extends Component
 {
-    use WithFileUploads;
-
     public $laboratorium_id = '';
     public string $tujuan = '';
-    public string $waktu_mulai = '';
-    public string $waktu_selesai = '';
-    public array $dokumentasi = [];
-
-    public function updatedLaboratoriumId(): void
-    {
-        unset($this->jadwalLab);
-    }
+    public bool $menyetujui_ketentuan = false;
 
     #[Computed]
     public function laboratorium()
     {
         return Laboratorium::where('is_active', true)
             ->orderBy('nama')
-            ->get();
-    }
-
-    #[Computed]
-    public function jadwalLab()
-    {
-        if (! $this->laboratorium_id) {
-            return collect();
-        }
-
-        return JadwalLaboratorium::where(
-            'laboratorium_id',
-            $this->laboratorium_id
-        )
-            ->where('is_active', true)
-            ->orderBy('hari')
-            ->orderBy('jam_mulai')
             ->get();
     }
 
@@ -67,25 +37,7 @@ new class extends Component
                 'min:5',
                 'max:2000',
             ],
-            'waktu_mulai' => [
-                'required',
-                'date',
-            ],
-            'waktu_selesai' => [
-                'required',
-                'date',
-                'after:waktu_mulai',
-            ],
-            'dokumentasi' => [
-                'nullable',
-                'array',
-                'max:5',
-            ],
-            'dokumentasi.*' => [
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:5120',
-            ],
+            'menyetujui_ketentuan' => ['accepted'],
         ];
     }
 
@@ -93,92 +45,29 @@ new class extends Component
     {
         $validated = $this->validate();
 
-        $start = \Carbon\Carbon::parse($validated['waktu_mulai']);
-        $end = \Carbon\Carbon::parse($validated['waktu_selesai']);
-
-        if ($start->lt(now())) {
-            throw ValidationException::withMessages([
-                'waktu_mulai' => 'Waktu mulai tidak boleh berada di masa lalu.',
-            ]);
-        }
-
         $lab = Laboratorium::where('is_active', true)
             ->findOrFail($validated['laboratorium_id']);
 
-        $hariIndonesia = [
-            'Sunday' => 'minggu',
-            'Monday' => 'senin',
-            'Tuesday' => 'selasa',
-            'Wednesday' => 'rabu',
-            'Thursday' => 'kamis',
-            'Friday' => 'jumat',
-            'Saturday' => 'sabtu',
-        ];
-
-        $hari = $hariIndonesia[$start->format('l')];
-
-        $jadwal = JadwalLaboratorium::where(
-            'laboratorium_id',
-            $lab->id
-        )
-            ->where('hari', $hari)
-            ->where('is_active', true)
-            ->where('jam_mulai', '<=', $start->format('H:i:s'))
-            ->where('jam_selesai', '>=', $end->format('H:i:s'))
-            ->exists();
-
-        if (! $jadwal) {
-            throw ValidationException::withMessages([
-                'waktu_mulai' => 'Waktu peminjaman berada di luar jadwal operasional laboratorium.',
-            ]);
-        }
-
-        $conflict = PeminjamanLab::where(
-            'laboratorium_id',
-            $lab->id
-        )
-            ->whereIn('status', ['disetujui', 'berlangsung'])
-            ->where('waktu_mulai', '<', $end)
-            ->where('waktu_selesai', '>', $start)
-            ->exists();
-
-        if ($conflict) {
-            throw ValidationException::withMessages([
-                'waktu_mulai' => 'Laboratorium sudah memiliki peminjaman pada rentang waktu tersebut.',
-            ]);
-        }
-
-        DB::transaction(function () use ($validated, $start, $end, $lab) {
+        DB::transaction(function () use ($validated, $lab) {
             $request = PeminjamanLab::create([
                 'user_id' => Auth::id(),
                 'laboratorium_id' => $lab->id,
                 'tujuan' => $validated['tujuan'],
                 'status' => 'menunggu',
-                'waktu_mulai' => $start,
-                'waktu_selesai' => $end,
             ]);
 
-            foreach ($this->dokumentasi as $file) {
-                $path = $file->store(
-                    'dokumentasi-peminjaman-lab',
-                    'public'
-                );
+            LoanAgreement::create([
+                'user_id' => Auth::id(),
+                'loan_type' => 'laboratorium',
+                'loan_id' => $request->id,
+            ]);
 
-                DokumentasiPeminjamanLab::create([
-                    'peminjaman_lab_id' => $request->id,
-                    'uploaded_by' => Auth::id(),
-                    'file_path' => $path,
-                    'jenis' => 'foto',
-                ]);
-            }
         });
 
         $this->reset([
             'laboratorium_id',
             'tujuan',
-            'waktu_mulai',
-            'waktu_selesai',
-            'dokumentasi',
+            'menyetujui_ketentuan',
         ]);
 
         session()->flash(
@@ -186,7 +75,6 @@ new class extends Component
             'Pengajuan peminjaman laboratorium berhasil dikirim dan menunggu persetujuan admin.'
         );
 
-        unset($this->jadwalLab);
     }
 
     #[Url(as: 'laboratorium')]
@@ -209,7 +97,7 @@ new class extends Component
             Peminjaman Laboratorium
         </h1>
         <p class="mt-1 text-sm text-zinc-500">
-            Ajukan penggunaan laboratorium sesuai jadwal operasional.
+            Ajukan penggunaan laboratorium.
         </p>
     </div>
 
@@ -252,30 +140,6 @@ new class extends Component
                     @enderror
                 </div>
 
-                {{-- Jadwal Operasional --}}
-                @if ($laboratorium_id)
-                    <div class="rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800">
-                        <h3 class="mb-3 text-sm font-semibold">
-                            Jadwal Operasional Laboratorium
-                        </h3>
-
-                        @forelse ($this->jadwalLab as $jadwal)
-                            <div class="flex justify-between py-1 text-sm text-zinc-600 dark:text-zinc-300">
-                                <span>{{ ucfirst($jadwal->hari) }}</span>
-                                <span>
-                                    {{ substr($jadwal->jam_mulai, 0, 5) }}
-                                    –
-                                    {{ substr($jadwal->jam_selesai, 0, 5) }}
-                                </span>
-                            </div>
-                        @empty
-                            <p class="text-sm text-red-500">
-                                Belum ada jadwal operasional aktif untuk laboratorium ini.
-                            </p>
-                        @endforelse
-                    </div>
-                @endif
-
                 {{-- Tujuan --}}
                 <div>
                     <label class="mb-2 block text-sm font-medium">
@@ -294,87 +158,21 @@ new class extends Component
                     @enderror
                 </div>
 
-                {{-- Waktu --}}
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
-                            Waktu Mulai
-                        </label>
-
-                        <input
-                            type="datetime-local"
-                            wire:model="waktu_mulai"
-                            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
-                        >
-
-                        @error('waktu_mulai')
-                            <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
-                            Waktu Selesai
-                        </label>
-
-                        <input
-                            type="datetime-local"
-                            wire:model="waktu_selesai"
-                            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
-                        >
-
-                        @error('waktu_selesai')
-                            <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                {{-- Dokumentasi --}}
                 <div>
-                    <label class="mb-2 block text-sm font-medium">
-                        Dokumentasi Pendukung (Opsional)
+                    <label class="flex items-start gap-3 rounded-lg border border-zinc-200 p-4 text-sm text-zinc-700 dark:border-zinc-700 dark:text-zinc-300">
+                        <input
+                            type="checkbox"
+                            wire:model="menyetujui_ketentuan"
+                            class="mt-0.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600"
+                        >
+                        <span>
+                            Saya menyetujui ketentuan peminjaman dan bertanggung jawab menjaga, menggunakan, serta mengembalikan barang/fasilitas dengan baik. Saya akan mengikuti kebijakan kampus apabila terjadi kehilangan atau kerusakan.
+                        </span>
                     </label>
 
-                    <input
-                        type="file"
-                        wire:model="dokumentasi"
-                        multiple
-                        accept=".jpg,.jpeg,.png,.webp"
-                        class="w-full rounded-lg border border-zinc-300 bg-white p-3 text-sm dark:border-zinc-700 dark:bg-zinc-800"
-                    >
-
-                    <p class="mt-1 text-xs text-zinc-500">
-                        Maksimal 5 foto, masing-masing maksimal 5 MB. Format JPG, PNG, atau WebP.
-                    </p>
-
-                    @error('dokumentasi')
+                    @error('menyetujui_ketentuan')
                         <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
                     @enderror
-
-                    @error('dokumentasi.*')
-                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
-                    @enderror
-
-                    @if ($dokumentasi)
-                        <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            @foreach ($dokumentasi as $file)
-                                <div class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
-                                    <img
-                                        src="{{ $file->temporaryUrl() }}"
-                                        class="h-32 w-full object-cover"
-                                        alt="Preview dokumentasi"
-                                    >
-                                    <p class="truncate p-2 text-xs text-zinc-500">
-                                        {{ $file->getClientOriginalName() }}
-                                    </p>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-
-                    <div wire:loading wire:target="dokumentasi" class="mt-2 text-xs text-blue-600">
-                        Mengunggah foto...
-                    </div>
                 </div>
 
             </div>
@@ -384,7 +182,7 @@ new class extends Component
             <button
                 type="submit"
                 wire:loading.attr="disabled"
-                wire:target="submit,dokumentasi"
+                wire:target="submit"
                 class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
                 <span wire:loading.remove wire:target="submit">

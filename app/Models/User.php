@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
@@ -87,16 +87,16 @@ class User extends Authenticatable
         return $this->hasMany(PeminjamanLab::class, 'diproses_oleh');
     }
 
-    public function dokumentasiPeminjamanLabDiunggah(): HasMany
-    {
-        return $this->hasMany(DokumentasiPeminjamanLab::class, 'uploaded_by');
-    }
-
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class, 'user_id');
     }
-    
+
+    public function loanAgreements(): HasMany
+    {
+        return $this->hasMany(LoanAgreement::class, 'user_id');
+    }
+
     public function initials(): string
     {
         return collect(explode(' ', $this->name))

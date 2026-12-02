@@ -17,8 +17,6 @@ class PeminjamanAlat extends Model
         'status',
         'tujuan',
         'tanggal_pengajuan',
-        'tanggal_peminjaman',
-        'tanggal_pengembalian_rencana',
         'diproses_at',
         'catatan_admin',
     ];
@@ -27,8 +25,6 @@ class PeminjamanAlat extends Model
     {
         return [
             'tanggal_pengajuan' => 'datetime',
-            'tanggal_peminjaman' => 'datetime',
-            'tanggal_pengembalian_rencana' => 'datetime',
             'diproses_at' => 'datetime',
         ];
     }

@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\PeminjamanLab;
-use App\Models\JadwalLaboratorium;
 use App\Models\Laboratorium;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +80,6 @@ new class extends Component
             'user',
             'laboratorium',
             'pemroses',
-            'dokumentasi',
         ])->find($this->selectedRequestId);
     }
 
@@ -123,59 +121,6 @@ new class extends Component
             if (! $lab->is_active) {
                 throw ValidationException::withMessages([
                     'approval' => 'Laboratorium sudah tidak aktif.',
-                ]);
-            }
-
-            $start = $request->waktu_mulai;
-            $end = $request->waktu_selesai;
-
-            if ($start->toDateString() !== $end->toDateString()) {
-                throw ValidationException::withMessages([
-                    'approval' => 'Peminjaman lintas hari belum didukung.',
-                ]);
-            }
-
-            $hariIndonesia = [
-                'Sunday' => 'minggu',
-                'Monday' => 'senin',
-                'Tuesday' => 'selasa',
-                'Wednesday' => 'rabu',
-                'Thursday' => 'kamis',
-                'Friday' => 'jumat',
-                'Saturday' => 'sabtu',
-            ];
-
-            $hari = $hariIndonesia[$start->format('l')];
-
-            $jadwalValid = JadwalLaboratorium::where(
-                'laboratorium_id',
-                $lab->id
-            )
-                ->where('hari', $hari)
-                ->where('is_active', true)
-                ->where('jam_mulai', '<=', $start->format('H:i:s'))
-                ->where('jam_selesai', '>=', $end->format('H:i:s'))
-                ->exists();
-
-            if (! $jadwalValid) {
-                throw ValidationException::withMessages([
-                    'approval' => 'Waktu pengajuan berada di luar jadwal operasional laboratorium.',
-                ]);
-            }
-
-            $bentrok = PeminjamanLab::where(
-                'laboratorium_id',
-                $lab->id
-            )
-                ->whereIn('status', ['disetujui', 'berlangsung'])
-                ->where('id', '!=', $request->id)
-                ->where('waktu_mulai', '<', $end)
-                ->where('waktu_selesai', '>', $start)
-                ->exists();
-
-            if ($bentrok) {
-                throw ValidationException::withMessages([
-                    'approval' => 'Pengajuan tidak dapat disetujui karena jadwal laboratorium sudah digunakan.',
                 ]);
             }
 
@@ -231,12 +176,6 @@ new class extends Component
         if ($request->status !== 'disetujui') {
             throw ValidationException::withMessages([
                 'approval' => 'Hanya peminjaman yang disetujui yang dapat dimulai.',
-            ]);
-        }
-
-        if (now()->lt($request->waktu_mulai)) {
-            throw ValidationException::withMessages([
-                'approval' => 'Waktu penggunaan laboratorium belum dimulai.',
             ]);
         }
 
@@ -349,7 +288,6 @@ new class extends Component
                     <tr>
                         <th class="px-4 py-3 font-semibold">Peminjam</th>
                         <th class="px-4 py-3 font-semibold">Laboratorium</th>
-                        <th class="px-4 py-3 font-semibold">Waktu Penggunaan</th>
                         <th class="px-4 py-3 font-semibold">Status</th>
                         <th class="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
@@ -369,15 +307,6 @@ new class extends Component
 
                             <td class="px-4 py-4">
                                 {{ $request->laboratorium->nama }}
-                            </td>
-
-                            <td class="px-4 py-4">
-                                <p>{{ $request->waktu_mulai->format('d/m/Y') }}</p>
-                                <p class="text-xs text-zinc-500">
-                                    {{ $request->waktu_mulai->format('H:i') }}
-                                    –
-                                    {{ $request->waktu_selesai->format('H:i') }}
-                                </p>
                             </td>
 
                             <td class="px-4 py-4">
@@ -408,7 +337,7 @@ new class extends Component
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center text-zinc-500">
+                            <td colspan="4" class="px-4 py-10 text-center text-zinc-500">
                                 Belum ada pengajuan peminjaman laboratorium.
                             </td>
                         </tr>
@@ -474,19 +403,6 @@ new class extends Component
                         </p>
                     </div>
 
-                    <div>
-                        <p class="text-xs text-zinc-500">Waktu Mulai</p>
-                        <p class="mt-1 font-medium">
-                            {{ $this->detailRequest->waktu_mulai->format('d/m/Y H:i') }}
-                        </p>
-                    </div>
-
-                    <div>
-                        <p class="text-xs text-zinc-500">Waktu Selesai</p>
-                        <p class="mt-1 font-medium">
-                            {{ $this->detailRequest->waktu_selesai->format('d/m/Y H:i') }}
-                        </p>
-                    </div>
                 </div>
 
                 <div class="mt-5">
@@ -494,39 +410,6 @@ new class extends Component
                     <div class="mt-2 rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-800">
                         {{ $this->detailRequest->tujuan }}
                     </div>
-                </div>
-
-                {{-- Dokumentasi --}}
-                <div class="mt-5">
-                    <h3 class="mb-3 text-sm font-semibold">
-                        Dokumentasi Pendukung
-                    </h3>
-
-                    @if ($this->detailRequest->dokumentasi->isNotEmpty())
-                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            @foreach ($this->detailRequest->dokumentasi as $file)
-                                <a
-                                    href="{{ Storage::disk('public')->url($file->file_path) }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="block overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700"
-                                >
-                                    <img
-                                        src="{{ Storage::disk('public')->url($file->file_path) }}"
-                                        alt="Dokumentasi peminjaman"
-                                        class="h-32 w-full object-cover"
-                                    >
-                                    <p class="p-2 text-xs text-zinc-500">
-                                        Lihat dokumentasi
-                                    </p>
-                                </a>
-                            @endforeach
-                        </div>
-                    @else
-                        <p class="text-sm text-zinc-500">
-                            Tidak ada dokumentasi yang diunggah.
-                        </p>
-                    @endif
                 </div>
 
                 @if ($this->detailRequest->status === 'menunggu')

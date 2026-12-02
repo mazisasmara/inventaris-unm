@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Alat;
+use App\Models\LoanAgreement;
 use App\Models\PeminjamanAlat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,8 +15,7 @@ new class extends Component
     ];
 
     public string $tujuan = '';
-    public string $tanggal_peminjaman = '';
-    public string $tanggal_pengembalian_rencana = '';
+    public bool $menyetujui_ketentuan = false;
 
     public function getAlatsProperty()
     {
@@ -69,16 +69,7 @@ new class extends Component
                 'min:1',
             ],
             'tujuan' => ['required', 'string', 'min:5', 'max:2000'],
-            'tanggal_peminjaman' => [
-                'required',
-                'date',
-                'after_or_equal:now',
-            ],
-            'tanggal_pengembalian_rencana' => [
-                'required',
-                'date',
-                'after:tanggal_peminjaman',
-            ],
+            'menyetujui_ketentuan' => ['accepted'],
         ], [
             'items.*.alat_id.required' => 'Silakan pilih alat.',
             'items.*.alat_id.distinct' => 'Jenis alat tidak boleh dipilih lebih dari sekali.',
@@ -86,8 +77,7 @@ new class extends Component
             'items.*.jumlah.min' => 'Jumlah minimal 1.',
             'tujuan.required' => 'Tujuan peminjaman wajib diisi.',
             'tujuan.min' => 'Tujuan peminjaman minimal 5 karakter.',
-            'tanggal_peminjaman.after_or_equal' => 'Tanggal peminjaman tidak boleh di masa lalu.',
-            'tanggal_pengembalian_rencana.after' => 'Waktu pengembalian harus setelah waktu peminjaman.',
+            'menyetujui_ketentuan.accepted' => 'Anda wajib menyetujui ketentuan peminjaman.',
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -124,8 +114,12 @@ new class extends Component
                 'user_id' => auth()->id(),
                 'status' => 'menunggu',
                 'tujuan' => $validated['tujuan'],
-                'tanggal_peminjaman' => $validated['tanggal_peminjaman'],
-                'tanggal_pengembalian_rencana' => $validated['tanggal_pengembalian_rencana'],
+            ]);
+
+            LoanAgreement::create([
+                'user_id' => auth()->id(),
+                'loan_type' => 'peralatan',
+                'loan_id' => $peminjaman->id,
             ]);
 
             foreach ($validated['items'] as $item) {
@@ -138,8 +132,7 @@ new class extends Component
 
         $this->reset([
             'tujuan',
-            'tanggal_peminjaman',
-            'tanggal_pengembalian_rencana',
+            'menyetujui_ketentuan',
         ]);
 
         $this->items = [
@@ -247,26 +240,22 @@ new class extends Component
                     <flux:error name="tujuan" />
                 </flux:field>
 
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <flux:field>
-                        <flux:label>Tanggal dan Waktu Peminjaman</flux:label>
-                        <flux:input
-                            type="datetime-local"
-                            wire:model="tanggal_peminjaman"
-                        />
-                        <flux:error name="tanggal_peminjaman" />
-                    </flux:field>
-
-                    <flux:field>
-                        <flux:label>Rencana Pengembalian</flux:label>
-                        <flux:input
-                            type="datetime-local"
-                            wire:model="tanggal_pengembalian_rencana"
-                        />
-                        <flux:error name="tanggal_pengembalian_rencana" />
-                    </flux:field>
-                </div>
             </flux:card>
+
+            <div>
+                <label class="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                    <input
+                        type="checkbox"
+                        wire:model="menyetujui_ketentuan"
+                        class="mt-0.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600"
+                    >
+                    <span>
+                        Saya menyetujui ketentuan peminjaman dan bertanggung jawab menjaga, menggunakan, serta mengembalikan barang/fasilitas dengan baik. Saya akan mengikuti kebijakan kampus apabila terjadi kehilangan atau kerusakan.
+                    </span>
+                </label>
+
+                <flux:error name="menyetujui_ketentuan" />
+            </div>
 
             <div class="flex justify-end">
                 <flux:button
