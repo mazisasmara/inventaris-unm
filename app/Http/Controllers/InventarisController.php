@@ -5,80 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Alat;
 use App\Models\Bahan;
 use App\Models\Laboratorium;
-use App\Models\PeminjamanLab;
-use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class InventarisController extends Controller
 {
-    public function index(Request $request)
+    public function index(): View
     {
-        $kataKunci = trim($request->query('q', ''));
-        $kategori = $request->query('kategori', 'semua');
-
-        $cari = function ($query, bool $cariKategori = true) use ($kataKunci) {
-            if ($kataKunci !== '') {
-                $query->where(function ($subQuery) use ($kataKunci, $cariKategori) {
-                    $subQuery->where('nama', 'like', "%{$kataKunci}%");
-
-                    if ($cariKategori) {
-                        $subQuery->orWhere('kategori', 'like', "%{$kataKunci}%");
-                    }
-                });
-            }
-
-            return $query;
-        };
-
-        $alats = collect();
-        $bahans = collect();
-        $laboratoriums = collect();
-
-        if (in_array($kategori, ['semua', 'alat'], true)) {
-            $alats = $cari(
-                Alat::query()->where('is_active', true)
-            )
-                ->withCount([
-                    'unitAlat as unit_total_count',
-                    'unitAlat as unit_tersedia_count' => function ($query) {
-                        $query->where('status', 'tersedia')
-                            ->where('kondisi', 'baik');
-                    },
-                ])
-                ->orderBy('nama')
-                ->get();
-        }
-
-        if (in_array($kategori, ['semua', 'bahan'], true)) {
-            $bahans = $cari(
-                Bahan::query()->where('is_active', true)
-            )
-                ->orderBy('nama')
-                ->get();
-        }
-
-        if (in_array($kategori, ['semua', 'laboratorium'], true)) {
-            $laboratoriums = $cari(
-                Laboratorium::query()->where('is_active', true),
-                false
-            )            
-                ->with([
-                    'jadwal' => function ($query) {
-                        $query->where('is_active', true)
-                            ->orderBy('hari')
-                            ->orderBy('jam_mulai');
-                    },
-                ])
-                ->orderBy('nama')
-                ->get();
-        }
-
-        return view('inventaris.index', compact(
-            'alats',
-            'bahans',
-            'laboratoriums',
-            'kataKunci',
-            'kategori'
-        ));
+        return view('inventaris.index');
     }
 
     public function showAlat(Alat $alat)
@@ -176,7 +109,7 @@ class InventarisController extends Controller
                 ->with('info', 'Akun admin tidak dapat mengajukan peminjaman melalui katalog publik.');
         }
 
-        $routeName = $user->role . '.' . $jenis . '.create';
+        $routeName = $user->role.'.'.$jenis.'.create';
 
         $parameter = match ($jenis) {
             'peminjaman-alat' => ['alat' => $id],
